@@ -21,8 +21,10 @@ Une en un solo programa los talleres del semestre:
 ## Instalación
 
 ```bash
-pip install -r requirements.txt     # sly y multimethod; requiere Python 3.10+
+pip install -r requirements.txt     # sly, multimethod y rich; requiere Python 3.10+
 ```
+
+`rich` es opcional: si está instalado, la salida en la terminal sale con colores, la tabla de tokens con bordes y los árboles con ramas (`pantalla_rich.py`). Sin rich, o con `--sin-color`, sale el mismo texto plano de siempre. Las pruebas no dependen de rich.
 
 ## Uso
 
@@ -32,6 +34,7 @@ python minitcl.py ejemplos/A_factorial.tcl --tokens   # ver los tokens
 python minitcl.py ejemplos/A_factorial.tcl --ast      # ver el árbol del parser
 python minitcl.py ejemplos/A_factorial.tcl --nodos    # ver los nodos que recibe el intérprete
 python minitcl.py ejemplos/A_factorial.tcl --todo     # las cuatro fases
+python minitcl.py ejemplos/demo.tcl --fuente          # el programa con colores y luego su salida
 python minitcl.py -e 'puts [expr {2 + 3 * 4}]'        # código directo
 python pruebas.py                                     # todas las pruebas
 ```
@@ -56,6 +59,7 @@ Todos los errores, menos los de ejecución, se detectan **antes de ejecutar**: l
 ## Ejemplos (`ejemplos/`)
 
 - `A_factorial.tcl`, `B_estadisticas.tcl`, `C_histograma.tcl` y `D_for_arreglo_catch.tcl`: son los programas de aceptación de la sección 15 del cuaderno del analizador. Dan `720`, `Promedio: 18.0`, `3` y `0 1 9 16 / 1: División por cero / 9`.
+- `doble.tcl`: dos líneas con `[expr]` dentro de comillas, para ver los tokens y el árbol.
 - `demo.tcl`: un recorrido por el lenguaje para la exposición.
 - `error_1_lexico.tcl` … `error_4_ejecucion.tcl`: un error de cada fase.
 

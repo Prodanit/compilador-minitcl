@@ -5,7 +5,11 @@
     python minitcl.py programa.tcl --tokens   muestra los tokens (fase 1)
     python minitcl.py programa.tcl --ast      muestra el árbol del parser (fase 2)
     python minitcl.py programa.tcl --nodos    muestra los nodos ejecutables (fase 3)
+    python minitcl.py programa.tcl --fuente   muestra el programa con colores
     python minitcl.py -e 'puts [expr {2+3}]'  ejecuta código escrito en la línea
+
+Si la librería rich está instalada, la salida en la terminal sale con colores,
+tablas y árboles (pantalla_rich.py). Sin rich, o con --sin-color, sale en texto plano.
 
 Fases:
     1. Análisis léxico       ScriptLexer        texto   -> tokens
@@ -28,6 +32,19 @@ from script_parser import ScriptParser
 from traductor import traducir
 import interprete as I
 
+try:                                   # salida con colores (opcional)
+    import pantalla_rich as R
+except ImportError:                    # sin rich: texto plano de siempre
+    R = None
+
+COLOR = True                           # se apaga con --sin-color
+
+
+def fancy(stream=None):
+    """Usa rich solo si está instalado y la salida es una terminal de verdad."""
+    stream = stream or sys.stdout
+    return COLOR and R is not None and hasattr(stream, 'isatty') and stream.isatty()
+
 
 # ------------------------------------------------------------ diagnósticos
 def position(source, offset):
@@ -45,6 +62,9 @@ def clean(message):
 
 
 def report(kind, message, span, source, filename):
+    if fancy(sys.stderr):
+        R.report(kind, message, span, source, filename, position)
+        return
     if span is None:
         print(f'{filename}: error {kind}: {message}', file=sys.stderr)
         return
@@ -56,6 +76,9 @@ def report(kind, message, span, source, filename):
 
 # ----------------------------------------------------------- visualización
 def show_tokens(tokens, source):
+    if fancy():
+        R.show_tokens(tokens, source, position)
+        return
     print(f'{"lín:col":>8}  {"TOKEN":<9} valor')
     for token in tokens:
         line, col, _ = position(source, token.span.start)
@@ -65,6 +88,9 @@ def show_tokens(tokens, source):
 
 def show_tree(node, indent=0):
     """Árbol del parser en forma compacta (show_ast del taller es muy largo para pantalla)."""
+    if fancy() and indent == 0:
+        R.show_tree(node)
+        return
     pad = '  ' * indent
     if isinstance(node, M.Script):
         print(pad + 'Script')
@@ -97,6 +123,9 @@ def _is_node(value):
 
 def show_nodes(node, indent=0, label=''):
     """Nodos ejecutables que recibe el intérprete (sin los envoltorios Located)."""
+    if fancy() and indent == 0 and not label:
+        R.show_nodes(node)
+        return
     pad = '  ' * indent + (label + ': ' if label else '')
     while isinstance(node, I.Located):        # el envoltorio solo guarda la posición
         node = node.node
@@ -117,6 +146,9 @@ def show_nodes(node, indent=0, label=''):
 
 
 def header(title):
+    if fancy():
+        R.header(title)
+        return
     print(f'\n── {title} ' + '─' * max(0, 60 - len(title)))
 
 
@@ -189,6 +221,9 @@ def main(argv=None):
     parser.add_argument('--ast', action='store_true', help='mostrar el árbol sintáctico (fase 2)')
     parser.add_argument('--nodos', action='store_true', help='mostrar los nodos ejecutables (fase 3)')
     parser.add_argument('--todo', action='store_true', help='mostrar las cuatro fases')
+    parser.add_argument('--fuente', action='store_true',
+                        help='mostrar el programa con colores antes de compilarlo')
+    parser.add_argument('--sin-color', action='store_true', help='no usar colores (rich)')
     args = parser.parse_args(argv)
 
     if args.code is not None:
@@ -204,7 +239,18 @@ def main(argv=None):
         parser.print_help()
         return 2
 
+    global COLOR
+    COLOR = not args.sin_color
+    if args.fuente:
+        header('Programa fuente')
+        if fancy():
+            R.show_source(source, filename)
+        else:
+            for number, text in enumerate(source.splitlines(), 1):
+                print(f'{number:>4} | {text}')
     show = {name for name in ('tokens', 'ast', 'nodos') if getattr(args, name) or args.todo}
+    if args.fuente:
+        show.add('fuente')             # para que la salida tenga su encabezado
     return compile_and_run(source, filename, show)
 
 

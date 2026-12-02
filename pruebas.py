@@ -13,9 +13,12 @@ SUITES = [
 
 failed = 0
 for title, script, marker in SUITES:
+    # En Windows la salida de un proceso hijo usa la codificación del sistema (cp1252),
+    # no UTF-8: se fuerza UTF-8 para que las tildes no rompan la lectura.
+    env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')
     result = subprocess.run([sys.executable, script], cwd=HERE, capture_output=True,
-                            text=True, encoding='utf-8')
-    lines = result.stdout.strip().splitlines()
+                            text=True, encoding='utf-8', errors='replace', env=env)
+    lines = (result.stdout or '').strip().splitlines()
     summary = next((l for l in lines if marker and l.startswith(marker)), None)
     if summary is None and lines:
         summary = ' | '.join(l for l in lines if l.startswith('{') or l.startswith('Pruebas propias'))
@@ -23,7 +26,7 @@ for title, script, marker in SUITES:
     failed += result.returncode != 0
     print(f'{status} {title}\n      {summary}')
     if result.returncode != 0:
-        print(result.stdout[-1500:], result.stderr[-1500:])
+        print((result.stdout or '')[-1500:], (result.stderr or '')[-1500:])
 
 print('\nTodo en orden.' if not failed else f'\n{failed} batería(s) con fallas.')
 sys.exit(1 if failed else 0)
