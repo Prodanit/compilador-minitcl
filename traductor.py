@@ -255,6 +255,17 @@ class Traductor:
         name, _ = self.target(a.arguments[0].word, 'El nombre de lappend', allow_index=False)
         return I.Lappend(name, self.words(a.arguments[1:]))
 
+    def cmd_join(self, a):
+        self.arity(a, 1, 2, 'join lista ?separador?')
+        values = self.words(a.arguments)
+        return I.ListJoin(values[0], values[1] if len(values) == 2 else None)
+
+    def cmd_lset(self, a):
+        self.arity(a, 3, 3, 'lset nombre indice valor')
+        name, _ = self.target(a.arguments[0].word, 'El nombre de lset', allow_index=False)
+        index, value = self.words(a.arguments[1:])
+        return I.Lset(name, index, value)
+
     def cmd_split(self, a):
         self.arity(a, 1, 2, 'split texto ?separadores?')
         values = self.words(a.arguments)

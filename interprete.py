@@ -174,6 +174,17 @@ class Lappend:
     items: list
 
 @dataclass
+class ListJoin:
+    value: object
+    separator: object = None
+
+@dataclass
+class Lset:
+    name: str
+    index: object
+    value: object
+
+@dataclass
 class Split:
     value: object
     separators: object = None
@@ -577,6 +588,27 @@ class Interpreter(metaclass=multimeta):
         if items is None:
             raise MiniTclError(f'{nodo.name} es un arreglo')
         items.extend(self.visit(item) for item in nodo.items)
+        return self.env.set(nodo.name, items)
+
+    def visit(self, nodo: ListJoin):
+        self.tick()
+        items = to_list(self.visit(nodo.value))
+        sep = ' ' if nodo.separator is None else to_text(self.visit(nodo.separator))
+        return sep.join(to_text(item) for item in items)
+
+    def visit(self, nodo: Lset):
+        self.tick()
+        if nodo.name not in self.env.current:
+            raise MiniTclError(f'Variable inexistente: {nodo.name}')
+        current = self.env.current[nodo.name]
+        if isinstance(current, dict):
+            raise MiniTclError(f'{nodo.name} es un arreglo')
+        items = to_list(current)
+        index = number(self.visit(nodo.index))
+        if not isinstance(index, int) or not 0 <= index < len(items):
+            raise MiniTclError(f'Índice de lista fuera de rango: {index}')
+        items = list(items)
+        items[index] = self.visit(nodo.value)
         return self.env.set(nodo.name, items)
 
     def visit(self, nodo: Split):
